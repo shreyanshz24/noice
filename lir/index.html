@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Siege</title>
+  <style>
+    body {
+      font-family: 'Georgia', serif;
+      background-color: #f3f1e7;
+      color: #2b2b2b;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #4a2c2a;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    #game {
+      display: none;
+      justify-content: space-between;
+      padding: 20px;
+    }
+
+    #status, #actions, #log {
+      width: 30%;
+      background: #fff;
+      padding: 15px;
+      border-radius: 8px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.3);
+    }
+
+    #status h2, #actions h2, #log h2 {
+      margin-top: 0;
+      border-bottom: 2px solid #4a2c2a;
+      padding-bottom: 5px;
+    }
+
+    button {
+      display: block;
+      margin: 10px 0;
+      padding: 10px;
+      width: 100%;
+      background: #4a2c2a;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #6a3d3a;
+    }
+
+    #log {
+      height: 400px;
+      overflow-y: auto;
+      font-size: 14px;
+      background: #fafafa;
+    }
+
+    #startScreen {
+      text-align: center;
+      padding: 50px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>⚔️ The Siege ⚔️</h1>
+    <p>Defenders must survive. Invaders must breach the walls.</p>
+  </header>
+
+  <!-- Start Screen -->
+  <div id="startScreen">
+    <h2>Choose Your Side</h2>
+    <button onclick="chooseSide('Defenders')">🛡️ Play as Defenders</button>
+    <button onclick="chooseSide('Invaders')">⚔️ Play as Invaders</button>
+  </div>
+
+  <!-- Game Area -->
+  <div id="game">
+    <!-- Game Status -->
+    <div id="status">
+      <h2>Status</h2>
+      <p><strong>Side:</strong> <span id="side"></span></p>
+      <p><strong>Day:</strong> <span id="day">1</span></p>
+      <p><strong>Your Troops:</strong> <span id="troops">0</span></p>
+      <p><strong>Enemy Troops:</strong> <span id="enemyTroops">0</span></p>
+      <p><strong>Morale:</strong> <span id="morale">100</span></p>
+      <p><strong>Supplies:</strong> <span id="supplies">100</span></p>
+      <p><strong>Wall Strength:</strong> <span id="walls">100</span></p>
+    </div>
+
+    <!-- Actions -->
+    <div id="actions">
+      <h2>Actions</h2>
+      <button onclick="attack()">Attack / Counterattack</button>
+      <button onclick="sendSpies()">Send Spies/Saboteurs</button>
+      <button onclick="rationFood()">Ration Food</button>
+      <button onclick="digOrBuild()">Dig Tunnels / Build Walls</button>
+      <button onclick="nextTurn()">End Turn</button>
+    </div>
+
+    <!-- Log -->
+    <div id="log">
+      <h2>Log</h2>
+      <div id="logContent"></div>
+    </div>
+  </div>
+
+  <script>
+    let day = 1;
+    let morale = 100;
+    let supplies = 100;
+    let walls = 100;
+    let troops = 0;
+    let enemyTroops = 0;
+    let side = "";
+
+    function chooseSide(chosen) {
+      side = chosen;
+      if (side === "Defenders") {
+        troops = 150;
+        supplies = 120;
+        walls = 120;
+        enemyTroops = 250;
+      } else {
+        troops = 250;
+        supplies = 150;
+        walls = 100;
+        enemyTroops = 150;
+      }
+
+      document.getElementById("side").innerText = side;
+      document.getElementById("startScreen").style.display = "none";
+      document.getElementById("game").style.display = "flex";
+      log("You are playing as " + side + ".");
+      updateStatus();
+    }
+
+    function log(message) {
+      let logBox = document.getElementById("logContent");
+      logBox.innerHTML = "<p>Day " + day + ": " + message + "</p>" + logBox.innerHTML;
+    }
+
+    function updateStatus() {
+      document.getElementById("day").innerText = day;
+      document.getElementById("morale").innerText = morale;
+      document.getElementById("supplies").innerText = supplies;
+      document.getElementById("walls").innerText = walls;
+      document.getElementById("troops").innerText = troops;
+      document.getElementById("enemyTroops").innerText = enemyTroops;
+    }
+
+    // ---------- Actions ----------
+    function attack() {
+      let baseDamage = 10;
+      let troopLoss = 5;
+
+      if (morale >= 80) {
+        baseDamage += 5;
+        troopLoss -= 2;
+      }
+      if (morale <= 30) {
+        baseDamage -= 3;
+        troopLoss += 2;
+      }
+
+      if (side === "Invaders") {
+        walls -= baseDamage;
+        enemyTroops -= Math.floor(baseDamage / 2);
+        log("💥 Siege engines strike! Walls -" + baseDamage + ", Defenders -" + Math.floor(baseDamage / 2) + ".");
+      } else {
+        enemyTroops -= baseDamage;
+        log("🛡️ Defenders sortie! Enemy troops -" + baseDamage + ".");
+      }
+
+      troops -= troopLoss;
+      if (troops < 0) troops = 0;
+      if (enemyTroops < 0) enemyTroops = 0;
+
+      updateStatus();
+    }
+
+    function sendSpies() {
+      if (side === "Invaders") {
+        morale -= 5;
+        enemyTroops -= 3;
+        log("🕵️ Your spies sabotaged supplies & morale! -5 morale, -3 enemy troops.");
+      } else {
+        morale += 5;
+        enemyTroops -= 2;
+        log("🕵️‍♂️ You uncovered enemy spies! +5 morale, -2 enemy troops.");
+      }
+      updateStatus();
+    }
+
+    function rationFood() {
+      if (side === "Defenders") {
+        supplies += 5;
+        morale -= 2;
+        log("🥖 Rations extended supplies (+5) but hurt morale (-2).");
+      } else {
+        morale -= 2;
+        log("🥖 Invaders stretched their food supplies. Morale -2.");
+      }
+      updateStatus();
+    }
+
+    function digOrBuild() {
+      let effect = 5;
+      let troopLoss = 2;
+
+      if (morale >= 80) effect += 2;
+      if (morale <= 30) troopLoss += 2;
+
+      if (side === "Invaders") {
+        walls -= effect;
+        enemyTroops -= 2;
+        log("⛏️ You dig tunnels, weakening walls -" + effect + ", defenders -" + 2 + ".");
+      } else {
+        walls += effect;
+        log("🔨 You reinforced the walls +" + effect + ".");
+      }
+
+      troops -= troopLoss;
+      if (troops < 0) troops = 0;
+      updateStatus();
+    }
+
+    // ---------- Random Events ----------
+    function randomEvent() {
+      let roll = Math.random();
+      let eventTriggered = false;
+
+      if (side === "Defenders") {
+        if (roll < 0.2) {
+          morale -= 10; troops -= 5;
+          log("😷 Disease spreads inside! Morale -10, Troops -5.");
+          eventTriggered = true;
+        }
+      } else {
+        if (roll < 0.2) {
+          morale -= 8; troops -= 10;
+          log("☠️ Desertion in your camp! Morale -8, Troops -10.");
+          eventTriggered = true;
+        }
+      }
+
+      if (day > 20 && Math.random() < 0.3) {
+        morale -= 5; troops -= 5;
+        log("⏳ Prolonged siege strains everyone. Morale -5, Troops -5.");
+      }
+
+      if (troops < 0) troops = 0;
+      updateStatus();
+    }
+
+    // ---------- Turn System ----------
+    function nextTurn() {
+      day++;
+      let supplyLoss = 5;
+      if (morale <= 30) supplyLoss += 2;
+      supplies -= supplyLoss;
+      morale -= 1;
+
+      // Desertion if morale is low
+      if (morale <= 25 && Math.random() < 0.3) {
+        let deserters = Math.floor(Math.random() * 10) + 5;
+        troops -= deserters;
+        log("🚪 Low morale caused desertion! Troops -" + deserters + ".");
+      }
+
+      log("📜 Another day passes in the siege...");
+      randomEvent();
+      updateStatus();
+      checkWin();
+    }
+
+    // ---------- Win Conditions ----------
+    function checkWin() {
+      if (troops <= 0) {
+        alert("💔 You lose! Your army has collapsed.");
+      }
+      if (enemyTroops <= 0) {
+        alert("🎉 You win! The enemy’s army has been destroyed.");
+      }
+      if (walls <= 0) {
+        if (side === "Invaders") {
+          alert("🏰 You win! The walls have fallen.");
+        } else {
+          alert("💔 You lose! The walls were destroyed.");
+        }
+      }
+      if (day > 30) {
+        if (side === "Defenders") {
+          alert("🎉 You win! You held the siege for 30 days.");
+        } else {
+          alert("💔 You lose! The defenders survived.");
+        }
+      }
+      if (supplies <= 0 || morale <= 0) {
+        if (side === "Invaders") {
+          alert("🎉 You win! The defenders collapsed from hunger or despair.");
+        } else {
+          alert("💔 You lose! Your people starved or lost hope.");
+        }
+      }
+    }
+  </script>
+</body>
+</html>
